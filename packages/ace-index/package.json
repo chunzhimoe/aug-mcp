@@ -1,0 +1,36 @@
+{
+    "name": "@anthropic/ace-index",
+    "version": "0.1.0",
+    "description": "Remote HTTP MCP server for code indexing and semantic search (ACE replacement)",
+    "type": "module",
+    "main": "dist/index.js",
+    "types": "dist/index.d.ts",
+    "scripts": {
+        "build": "pnpm clean && tsc --build --force",
+        "dev": "tsx --watch src/index.ts",
+        "clean": "rimraf dist",
+        "lint": "eslint src --ext .ts",
+        "lint:fix": "eslint src --ext .ts --fix",
+        "typecheck": "tsc --noEmit",
+        "start": "node dist/index.js",
+        "start:dev": "tsx src/index.ts",
+        "prepublishOnly": "pnpm build"
+    },
+    "dependencies": {
+        "@zilliz/claude-context-core": "workspace:*",
+        "@modelcontextprotocol/sdk": "^1.12.1",
+        "express": "^5.1.0",
+        "zod": "^3.25.55"
+    },
+    "devDependencies": {
+        "@types/express": "^5.0.0",
+        "@types/node": "^20.0.0",
+        "tsx": "^4.19.4",
+        "typescript": "^5.0.0"
+    },
+    "files": [
+        "dist",
+        "README.md"
+    ],
+    "license": "MIT"
+}

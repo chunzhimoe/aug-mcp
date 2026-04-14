@@ -8,6 +8,8 @@
         "build:core": "pnpm --filter @zilliz/claude-context-core build",
         "build:vscode": "pnpm --filter semanticcodesearch compile",
         "build:mcp": "pnpm --filter @zilliz/claude-context-mcp build",
+        "build:admin": "pnpm --filter @anthropic/ace-admin-ui build",
+        "build:ace": "pnpm --filter @zilliz/claude-context-core build && pnpm --filter @anthropic/ace-admin-ui build && pnpm --filter @anthropic/ace-index build",
         "dev": "pnpm -r dev",
         "dev:core": "pnpm --filter @zilliz/claude-context-core dev",
         "dev:vscode": "pnpm --filter semanticcodesearch watch",

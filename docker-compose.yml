@@ -1,0 +1,45 @@
+services:
+  # ── Milvus (standalone, embedded etcd) ─────────────────────
+  # Remove this service if using Zilliz Cloud — see .env.ace-index.example
+  milvus:
+    image: milvusdb/milvus:v2.4-latest
+    command: ["milvus", "run", "standalone"]
+    ports:
+      - "19530:19530"
+      - "9091:9091"
+    volumes:
+      - milvus-data:/var/lib/milvus
+    environment:
+      ETCD_USE_EMBED: "true"
+      COMMON_STORAGETYPE: local
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9091/healthz"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  # ── ace-index (MCP server + admin dashboard) ───────────────
+  ace-index:
+    build:
+      context: .
+      dockerfile: packages/ace-index/Dockerfile
+    ports:
+      - "${PORT:-3000}:3000"
+    volumes:
+      - ace-data:/data/ace
+    env_file:
+      - .env.ace-index
+    environment:
+      PORT: "3000"
+      ACE_DATA_DIR: /data/ace
+      # When using local Milvus (default). Override in .env.ace-index for Zilliz Cloud.
+      MILVUS_ADDRESS: milvus:19530
+    depends_on:
+      milvus:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  milvus-data:
+  ace-data:
