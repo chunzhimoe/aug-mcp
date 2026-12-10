@@ -30,9 +30,9 @@ export interface MilvusRestfulConfig {
 }
 
 /**
- * TODO: Change this usage to checkCollectionLimit()
- * Wrapper function to handle collection creation with limit detection
- * This is the single point where collection limit errors are detected and handled
+ * Wrapper function to handle collection creation with limit detection.
+ * Prefer checkCollectionLimit() for an explicit pre-check; this wrapper still
+ * catches limit errors raised during create as a safety net.
  */
 async function createCollectionWithLimitCheck(
     makeRequestFn: (endpoint: string, method: 'GET' | 'POST', data?: any) => Promise<any>,
@@ -813,14 +813,58 @@ export class MilvusRestfulVectorDatabase implements VectorDatabase {
     }
 
     /**
-     * Check collection limit
-     * Returns true if collection can be created, false if limit exceeded
-     * TODO: Implement proper collection limit checking for REST API
+     * Check collection limit via REST API.
+     * Returns true if a collection can be created, false if the account limit is exceeded.
      */
     async checkCollectionLimit(): Promise<boolean> {
-        // TODO: Implement REST API version of collection limit checking
-        // For now, always return true to maintain compatibility
-        console.warn('[MilvusRestfulDB] ⚠️  checkCollectionLimit not implemented for REST API - returning true');
-        return true;
+        await this.ensureInitialized();
+
+        const collectionName = `dummy_collection_${Date.now()}`;
+        const restfulConfig = this.config as MilvusRestfulConfig;
+        const collectionSchema: any = {
+            collectionName,
+            dbName: restfulConfig.database,
+            description: 'Test collection for limit check',
+            schema: {
+                enableDynamicField: false,
+                fields: [
+                    {
+                        fieldName: 'id',
+                        dataType: 'VarChar',
+                        isPrimary: true,
+                        elementTypeParams: {
+                            max_length: 512
+                        }
+                    },
+                    {
+                        fieldName: 'vector',
+                        dataType: 'FloatVector',
+                        elementTypeParams: {
+                            dim: 128
+                        }
+                    }
+                ]
+            }
+        };
+
+        try {
+            await this.makeRequest('/collections/create', 'POST', collectionSchema);
+            // Immediately drop the collection after a successful create
+            try {
+                await this.makeRequest('/collections/drop', 'POST', {
+                    collectionName,
+                    dbName: restfulConfig.database
+                });
+            } catch (dropError) {
+                console.warn(`[MilvusRestfulDB] ⚠️  Failed to drop limit-check collection '${collectionName}':`, dropError);
+            }
+            return true;
+        } catch (error: any) {
+            const errorMessage = error.message || error.toString() || '';
+            if (/exceeded the limit number of collections/i.test(errorMessage)) {
+                return false;
+            }
+            throw error;
+        }
     }
 }
